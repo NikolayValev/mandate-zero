@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
-import { Html } from "@react-three/drei";
+import { Html, Line } from "@react-three/drei";
 import { REGION_ACTOR_FOCUS } from "../region-theater-map";
 import { getRegionLabel, type AppLanguage } from "../i18n";
 import type { GameState, RegionKey } from "../types";
@@ -16,6 +16,17 @@ const REGION_POSITIONS: Record<RegionKey, [number, number]> = {
   border: [1.7, -0.9],
   coast: [-1.7, 0.7],
 };
+
+const REGION_LINKS: Array<[RegionKey, RegionKey]> = [
+  ["north", "capital"],
+  ["north", "border"],
+  ["capital", "industry"],
+  ["capital", "south"],
+  ["capital", "coast"],
+  ["south", "industry"],
+  ["coast", "south"],
+  ["industry", "border"],
+];
 
 function regionColor(loyalty: number, pressure: number) {
   const tension = clamp((pressure - loyalty + 100) / 200, 0, 1);
@@ -93,6 +104,9 @@ function RegionBlock({
     groupRef.current.scale.y = nextScale;
     // Keep block bases anchored to the floor as height changes.
     groupRef.current.position.y = nextScale / 2;
+    groupRef.current.rotation.y = isSelected
+      ? Math.sin(clock.elapsedTime * 0.85) * 0.06
+      : 0;
   });
 
   const anchorHeight = 0.5 + Math.max(0, (baseHeight - 1) / 2); // Roughly on top of the box
@@ -128,6 +142,14 @@ function RegionBlock({
           wireframe
           transparent
           opacity={isSelected ? 0.95 : isHovered ? 0.85 : 0.45}
+        />
+      </mesh>
+      <mesh position={[0, -0.49, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.56, 0.68, 36]} />
+        <meshBasicMaterial
+          color={isSelected ? "#67e8f9" : isHighlighted ? "#facc15" : "#0f766e"}
+          transparent
+          opacity={isSelected ? 0.86 : isHighlighted ? 0.65 : 0.34}
         />
       </mesh>
 
@@ -192,8 +214,52 @@ export function Regions({
   onSelectRegion,
 }: RegionsProps) {
   const regions = useMemo(() => Object.keys(REGION_POSITIONS) as RegionKey[], []);
+  const lanes = useMemo(
+    () =>
+      REGION_LINKS.map(([from, to]) => {
+        const fromPosition = REGION_POSITIONS[from];
+        const toPosition = REGION_POSITIONS[to];
+        const avgStress = (game.regions[from] + game.regions[to]) / 2;
+        const isHot =
+          activeCrisisRegions.includes(from) ||
+          activeCrisisRegions.includes(to) ||
+          queuedFalloutRegions.includes(from) ||
+          queuedFalloutRegions.includes(to);
+        const isHighlighted =
+          highlightedRegions.includes(from) || highlightedRegions.includes(to);
+        const color = isHot
+          ? "#38bdf8"
+          : avgStress >= 70
+            ? "#fb923c"
+            : isHighlighted
+              ? "#facc15"
+              : "#475569";
+        const opacity = isHot ? 0.9 : avgStress >= 70 ? 0.62 : isHighlighted ? 0.58 : 0.34;
+        return {
+          key: `${from}-${to}`,
+          color,
+          opacity,
+          points: [
+            [fromPosition[0], 0.04, fromPosition[1]],
+            [toPosition[0], 0.04, toPosition[1]],
+          ] as [number, number, number][],
+        };
+      }),
+    [activeCrisisRegions, game.regions, highlightedRegions, queuedFalloutRegions],
+  );
+
   return (
     <group>
+      {lanes.map((lane) => (
+        <Line
+          key={lane.key}
+          points={lane.points}
+          color={lane.color}
+          transparent
+          opacity={lane.opacity}
+          lineWidth={1.1}
+        />
+      ))}
       {regions.map((region) => (
         <RegionBlock
           key={region}

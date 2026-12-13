@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,43 @@ import { DEFAULT_SEED } from "./data";
 import type { AppLanguage } from "./i18n";
 import type { DemoSeed } from "./types";
 
+function SeedGlyph({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <ellipse cx="12" cy="6.5" rx="5.5" ry="2.5" />
+      <path d="M6.5 6.5v5.5c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V6.5" />
+      <path d="M6.5 12v5.5c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V12" />
+    </svg>
+  );
+}
+
+function CollapseGlyph({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M7 9l5 5 5-5" />
+      <path d="M5 18h14" />
+    </svg>
+  );
+}
+
 interface DemoSeedsCardProps {
   language: AppLanguage;
   seedInput: string;
@@ -28,6 +65,8 @@ interface DemoSeedsCardProps {
   seedMessage: string | null;
   allSeeds: DemoSeed[];
   onRemoveCustomSeed: (seedId: string) => void;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
 }
 
 export function DemoSeedsCard({
@@ -44,14 +83,58 @@ export function DemoSeedsCard({
   seedMessage,
   allSeeds,
   onRemoveCustomSeed,
+  collapsed,
+  onToggleCollapsed,
 }: DemoSeedsCardProps) {
+  const isBg = language === "bg";
+  const toggleLabel = collapsed
+    ? isBg
+      ? "Razgurni demo siydovete"
+      : "Expand demo seeds"
+    : isBg
+      ? "Svii demo siydovete"
+      : "Collapse demo seeds";
+
+  if (collapsed) {
+    return (
+      <Card className="border-dashed">
+        <CardContent className="flex items-center justify-center p-2">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-9 w-9 rounded-full"
+            aria-label={toggleLabel}
+            onClick={onToggleCollapsed}
+            data-testid="demo-seeds-toggle"
+          >
+            <SeedGlyph className="h-5 w-5" />
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{language === "bg" ? "Демо сийдове" : "Demo Seeds"}</CardTitle>
+      <CardHeader className="space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <CardTitle>{isBg ? "Demo siydove" : "Demo Seeds"}</CardTitle>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8 shrink-0 rounded-full"
+            aria-label={toggleLabel}
+            onClick={onToggleCollapsed}
+            data-testid="demo-seeds-toggle"
+          >
+            <CollapseGlyph className="h-4 w-4" />
+          </Button>
+        </div>
         <CardDescription className="hidden sm:block">
-          {language === "bg"
-            ? "Готови сценарии за детерминистични демонстрации."
+          {isBg
+            ? "Gotovi scenarii za deterministichni demonstracii."
             : "Scenario presets for deterministic demos."}
         </CardDescription>
       </CardHeader>
@@ -60,24 +143,24 @@ export function DemoSeedsCard({
           <summary className="flex cursor-pointer list-none items-center justify-between">
             <div>
               <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                {language === "bg" ? "Библиотека със сийдове" : "Seed Library"}
+                {isBg ? "Biblioteka sus siydove" : "Seed Library"}
               </p>
               <p className="text-xs text-muted-foreground">
-                {allSeeds.length} {language === "bg" ? "сценария" : "scenarios"}
+                {allSeeds.length} {isBg ? "scenariya" : "scenarios"}
               </p>
             </div>
             <span className="text-xs text-muted-foreground group-open:hidden">
-              {language === "bg" ? "Разгъни" : "Expand"}
+              {isBg ? "Razgurni" : "Expand"}
             </span>
             <span className="hidden text-xs text-muted-foreground group-open:inline">
-              {language === "bg" ? "Свий" : "Collapse"}
+              {isBg ? "Svii" : "Collapse"}
             </span>
           </summary>
 
           <div className="mt-4 space-y-4">
             <div className="grid gap-2 md:grid-cols-[1fr_auto] md:items-end">
               <div>
-                <Label htmlFor="seed-input">{language === "bg" ? "Текущ сийд" : "Current Seed"}</Label>
+                <Label htmlFor="seed-input">{isBg ? "Tekusht siyd" : "Current Seed"}</Label>
                 <Input
                   id="seed-input"
                   value={seedInput}
@@ -86,22 +169,22 @@ export function DemoSeedsCard({
                 />
               </div>
               <Button onClick={() => onStartRunWithSeed(seedInput)} variant="outline">
-                {language === "bg" ? "Рестарт" : "Restart"}
+                {isBg ? "Restart" : "Restart"}
               </Button>
             </div>
 
             <div className="grid gap-2 md:grid-cols-[1fr_1fr_auto] md:items-end">
               <div>
-                <Label htmlFor="new-seed-name">{language === "bg" ? "Име на сийд" : "Seed Name"}</Label>
+                <Label htmlFor="new-seed-name">{isBg ? "Ime na siyd" : "Seed Name"}</Label>
                 <Input
                   id="new-seed-name"
                   value={newSeedName}
                   onChange={(event) => onNewSeedNameChange(event.target.value)}
-                  placeholder={language === "bg" ? "Демо: пазарна паника" : "Investor Panic Demo"}
+                  placeholder={isBg ? "Demo: pazarna panika" : "Investor Panic Demo"}
                 />
               </div>
               <div>
-                <Label htmlFor="new-seed-value">{language === "bg" ? "Стойност на сийд" : "Seed Value"}</Label>
+                <Label htmlFor="new-seed-value">{isBg ? "Stoynost na siyd" : "Seed Value"}</Label>
                 <Input
                   id="new-seed-value"
                   value={newSeedValue}
@@ -109,13 +192,13 @@ export function DemoSeedsCard({
                   placeholder={seedInput}
                 />
               </div>
-              <Button onClick={onAddCustomSeed}>{language === "bg" ? "Добави" : "Add"}</Button>
+              <Button onClick={onAddCustomSeed}>{isBg ? "Dobavi" : "Add"}</Button>
             </div>
 
             <div className="flex items-center justify-between gap-2">
               {seedMessage ? <p className="text-xs text-muted-foreground">{seedMessage}</p> : <span />}
               <Button onClick={onClearLocalData} variant="destructive" size="sm">
-                {language === "bg" ? "Изчисти локалните данни" : "Clear Local Data"}
+                {isBg ? "Izchisti lokalnite danni" : "Clear Local Data"}
               </Button>
             </div>
 
@@ -135,7 +218,7 @@ export function DemoSeedsCard({
                       variant="outline"
                       onClick={() => onStartRunWithSeed(seed.value)}
                     >
-                      {language === "bg" ? "Зареди" : "Load"}
+                      {isBg ? "Zaredi" : "Load"}
                     </Button>
                     {seed.custom ? (
                       <Button
@@ -143,7 +226,7 @@ export function DemoSeedsCard({
                         variant="destructive"
                         onClick={() => onRemoveCustomSeed(seed.id)}
                       >
-                        {language === "bg" ? "Премахни" : "Remove"}
+                        {isBg ? "Premahni" : "Remove"}
                       </Button>
                     ) : null}
                   </div>

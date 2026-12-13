@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ActorsRegionsCard } from "@/components/mandate-zero/actors-regions-card";
 import { DemoSeedsCard } from "@/components/mandate-zero/demo-seeds-card";
 import { MainStageCard } from "@/components/mandate-zero/main-stage-card";
@@ -18,6 +19,8 @@ interface MandateZeroMvpProps {
 
 export function MandateZeroMvp({ language }: MandateZeroMvpProps) {
   const runtime = useMandateZeroRuntime(language);
+  const [isFeedCollapsed, setIsFeedCollapsed] = useState(false);
+  const [isSeedsCollapsed, setIsSeedsCollapsed] = useState(false);
 
   return (
     <div className="relative">
@@ -52,6 +55,8 @@ export function MandateZeroMvp({ language }: MandateZeroMvpProps) {
               selectedEntryId={runtime.selectedCausalityId}
               language={language}
               onSelectEntry={runtime.selectCausalityEntry}
+              collapsed={isFeedCollapsed}
+              onToggleCollapsed={() => setIsFeedCollapsed((value) => !value)}
             />
           </div>
         </div>
@@ -116,6 +121,8 @@ export function MandateZeroMvp({ language }: MandateZeroMvpProps) {
               seedMessage={runtime.seedMessage}
               allSeeds={runtime.displaySeeds}
               onRemoveCustomSeed={runtime.removeCustomSeed}
+              collapsed={isSeedsCollapsed}
+              onToggleCollapsed={() => setIsSeedsCollapsed((value) => !value)}
             />
           </div>
         </div>
