@@ -1,7 +1,7 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import {
   OrbitControls,
   ContactShadows,
@@ -32,7 +32,71 @@ function OverlayPill({ children }: { children: ReactNode }) {
   );
 }
 
-export function StateMeshScene({
+// postprocessing's EffectComposer reads getContextAttributes().alpha, which is
+// null on a lost WebGL context, so only mount it while the context is alive.
+function SceneEffects() {
+  const gl = useThree((state) => state.gl);
+  const [contextLost, setContextLost] = useState(() => gl.getContext().isContextLost());
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const onLost = () => setContextLost(true);
+    const onRestored = () => setContextLost(false);
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+    };
+  }, [gl]);
+
+  if (contextLost) {
+    return null;
+  }
+
+  return (
+    <EffectComposer>
+      <Bloom luminanceThreshold={0.36} mipmapBlur intensity={0.95} />
+      <Noise opacity={0.055} />
+      <Vignette eskil={false} offset={0.17} darkness={1.02} />
+    </EffectComposer>
+  );
+}
+
+// A WebGL failure should cost the player the 3D view, not the whole game.
+class SceneErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+export function StateMeshScene(props: StateMeshSceneProps) {
+  const isBg = props.language === "bg";
+  return (
+    <SceneErrorBoundary
+      fallback={
+        <div className="flex h-[420px] w-full items-center justify-center rounded-xl border bg-slate-950 px-6 text-center text-sm text-slate-300">
+          {isBg
+            ? "3D izgledut ne e dostupen na tova ustroystvo. Igrata produlzhava normalno."
+            : "The 3D view isn't available on this device. The game continues normally."}
+        </div>
+      }
+    >
+      <StateMeshCanvas {...props} />
+    </SceneErrorBoundary>
+  );
+}
+
+function StateMeshCanvas({
   game,
   language,
   selectedRegion,
@@ -137,13 +201,7 @@ export function StateMeshScene({
           onSelectRegion={onSelectRegion}
         />
 
-        {!reducedFxMode ? (
-          <EffectComposer>
-            <Bloom luminanceThreshold={0.36} mipmapBlur intensity={0.95} />
-            <Noise opacity={0.055} />
-            <Vignette eskil={false} offset={0.17} darkness={1.02} />
-          </EffectComposer>
-        ) : null}
+        {!reducedFxMode ? <SceneEffects /> : null}
       </Canvas>
 
       <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
