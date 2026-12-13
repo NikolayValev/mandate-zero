@@ -1,5 +1,7 @@
 # Mandate Zero Agent Contract
 
+> **Archived 2026-12-13.** This project is complete and kept online at https://mandate-zero.vercel.app as a portfolio piece. Do not add features or run the agent loop; only fix something if the live site breaks.
+
 Agents working in this repository must follow both:
 
 - `AGENT_INSTRUCTIONS.md` for architecture and safety constraints.

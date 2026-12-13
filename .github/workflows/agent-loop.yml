@@ -1,9 +1,8 @@
 name: Agent Loop
 
+# Schedule removed when the project was archived (2026-12-13); manual dispatch only.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 */6 * * *"
 
 jobs:
   improvement-loop:

@@ -1,5 +1,7 @@
 # Mandate Zero
 
+> **Status: Complete — archived December 2026.** Development is finished; the game remains playable at **https://mandate-zero.vercel.app**.
+
 Mandate Zero is a playable, turn-based crisis strategy demo built with Next.js.
 
 It is designed as a portfolio project that demonstrates:
